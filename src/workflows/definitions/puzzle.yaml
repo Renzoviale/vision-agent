@@ -1,0 +1,75 @@
+name: puzzle_onboarding
+description: Set up Puzzle accounting and grant Central team access
+
+steps:
+  - id: navigate_to_puzzle
+    instruction: >
+      Let's start with Puzzle for your bookkeeping. Please open your browser
+      and go to puzzle.io.
+    expected_screen:
+      software: puzzle
+      page: login_or_homepage
+    success_condition: "puzzle website is visible"
+    error_guidance: >
+      I don't see Puzzle on your screen yet. Could you open a new browser tab
+      and go to puzzle.io?
+    next: login
+
+  - id: login
+    instruction: >
+      Great, I can see Puzzle. Please log in with your account credentials.
+      If you don't have an account yet, click the Sign Up button and I'll walk
+      you through it.
+    expected_screen:
+      software: puzzle
+      page: login_page
+    success_condition: "user is logged in, dashboard visible"
+    error_guidance: >
+      It looks like you're still on the login page. If you're having trouble
+      with your password, try the 'Forgot Password' link.
+    next: navigate_settings
+
+  - id: navigate_settings
+    instruction: >
+      Now let's go to your settings. Click on the gear icon or 'Settings' in
+      the left sidebar.
+    expected_screen:
+      software: puzzle
+      page: dashboard
+    success_condition: "settings page is visible"
+    error_guidance: >
+      I can see the dashboard but we need to get to Settings. Look for a gear
+      icon, usually in the bottom-left corner of the sidebar.
+    next: team_members
+
+  - id: team_members
+    instruction: >
+      Click on 'Team Members' or 'Access Management' in the settings menu.
+    expected_screen:
+      software: puzzle
+      page: settings
+    success_condition: "team members or access management page visible"
+    error_guidance: >
+      You're in Settings, but I need you to find the Team Members section.
+      It might be under 'Organization' or 'Access' in the settings menu.
+    next: invite_central
+
+  - id: invite_central
+    instruction: >
+      Click the 'Invite Member' button. Enter the email central-team@central.com
+      and set the role to Admin or Editor. Then click Send or Invite.
+    expected_screen:
+      software: puzzle
+      page: team_members
+    success_condition: "invitation sent confirmation visible"
+    error_guidance: >
+      Make sure to enter the email exactly as central-team@central.com and
+      select the Admin or Editor role before clicking invite.
+    next: confirm_puzzle
+
+  - id: confirm_puzzle
+    instruction: >
+      Puzzle is all set! The Central team will now have access to manage your
+      bookkeeping. You should see our team member appear in your members list
+      shortly.
+    terminal: true

@@ -1,0 +1,68 @@
+name: rho_onboarding
+description: Set up Rho banking access and grant Central team bookkeeper role
+
+steps:
+  - id: navigate_to_rho
+    instruction: >
+      Next, let's set up Rho for your banking. Please open a new tab and
+      go to rho.co.
+    expected_screen:
+      software: rho
+      page: homepage_or_login
+    success_condition: "rho website is visible"
+    error_guidance: >
+      I don't see Rho on your screen. Could you open rho.co in your browser?
+    next: login_rho
+
+  - id: login_rho
+    instruction: >
+      Please log in to your Rho account.
+    expected_screen:
+      software: rho
+      page: login_page
+    success_condition: "user is logged in, dashboard visible"
+    error_guidance: >
+      Still on the login page — take your time with your credentials.
+    next: navigate_settings_rho
+
+  - id: navigate_settings_rho
+    instruction: >
+      Go to Settings. It's usually in the top-right menu or the sidebar.
+    expected_screen:
+      software: rho
+      page: dashboard
+    success_condition: "settings or admin page visible"
+    error_guidance: >
+      Look for a gear icon or your profile icon in the top-right corner
+      to find Settings.
+    next: users_section
+
+  - id: users_section
+    instruction: >
+      Find the 'Users' or 'Team' section in Settings.
+    expected_screen:
+      software: rho
+      page: settings
+    success_condition: "users or team management page visible"
+    error_guidance: >
+      In Settings, look for a section called Users, Team, or People.
+    next: invite_central_rho
+
+  - id: invite_central_rho
+    instruction: >
+      Click 'Invite User' or 'Add Member'. Enter central-team@central.com
+      and select the 'Bookkeeper' role. Then send the invitation.
+    expected_screen:
+      software: rho
+      page: users
+    success_condition: "invitation sent or pending invite visible"
+    error_guidance: >
+      Enter the email central-team@central.com and make sure to select the
+      Bookkeeper role specifically.
+    next: confirm_rho
+
+  - id: confirm_rho
+    instruction: >
+      Rho is all set! Central now has bookkeeper access to manage your
+      banking and expense tracking.
+    terminal: true

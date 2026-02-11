@@ -1,0 +1,35 @@
+[project]
+name = "onboarding-agent"
+version = "0.1.0"
+description = "AI agent that joins video calls and guides users through software onboarding"
+requires-python = ">=3.11"
+dependencies = [
+    "pipecat-ai[deepgram,cartesia,anthropic]>=0.0.50",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.34.0",
+    "chromadb>=0.5.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0",
+    "httpx>=0.27.0",
+    "Pillow>=10.0.0",
+    "numpy>=2.0.0",
+    "anthropic>=0.40.0",
+]
+
+[project.optional-dependencies]
+# daily-python only has Linux/macOS wheels — install this extra in Docker/CI
+daily = [
+    "pipecat-ai[daily]>=0.0.50",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]

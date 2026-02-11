@@ -1,0 +1,68 @@
+name: carta_onboarding
+description: Set up Carta cap table access and grant Central team admin role
+
+steps:
+  - id: navigate_to_carta
+    instruction: >
+      Now let's set up Carta for your cap table. Please open carta.com
+      in your browser.
+    expected_screen:
+      software: carta
+      page: homepage_or_login
+    success_condition: "carta website is visible"
+    error_guidance: >
+      I don't see Carta yet. Please go to carta.com in your browser.
+    next: login_carta
+
+  - id: login_carta
+    instruction: >
+      Please log in to your Carta account.
+    expected_screen:
+      software: carta
+      page: login_page
+    success_condition: "user is logged in, dashboard visible"
+    error_guidance: >
+      Take your time logging in. If you need help, I'm here.
+    next: navigate_settings_carta
+
+  - id: navigate_settings_carta
+    instruction: >
+      Go to your company settings. Click on your company name or the
+      Settings option in the navigation.
+    expected_screen:
+      software: carta
+      page: dashboard
+    success_condition: "settings or company admin page visible"
+    error_guidance: >
+      Look for 'Company Settings' or 'Admin' in the left navigation.
+    next: manage_access_carta
+
+  - id: manage_access_carta
+    instruction: >
+      Find 'Manage Access' or 'Team Members' in the settings.
+    expected_screen:
+      software: carta
+      page: settings
+    success_condition: "access management or team page visible"
+    error_guidance: >
+      In Settings, look for Access Management, Permissions, or Team sections.
+    next: invite_central_carta
+
+  - id: invite_central_carta
+    instruction: >
+      Click 'Invite' or 'Add Admin'. Enter central-team@central.com and
+      set the role to Admin. Then send the invitation.
+    expected_screen:
+      software: carta
+      page: access_management
+    success_condition: "invitation sent confirmation visible"
+    error_guidance: >
+      Enter central-team@central.com and select the Admin role before
+      sending the invite.
+    next: confirm_carta
+
+  - id: confirm_carta
+    instruction: >
+      Carta is all set! Central now has admin access to manage your
+      cap table. That completes the onboarding.
+    terminal: true
