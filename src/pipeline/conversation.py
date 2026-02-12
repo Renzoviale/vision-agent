@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from pipecat.frames.frames import (
     Frame,
+    LLMMessagesFrame,
     TranscriptionFrame,
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
@@ -68,6 +69,8 @@ class ConversationProcessor(FrameProcessor):
         self._kb = knowledge_base
         self._orchestrator = orchestrator
         self._rag_context: str = ""
+        self._conversation_history: list[dict] = []
+        self._extra_context: str = ""
 
     def get_system_prompt(self, extra_context: str = "") -> str:
         """Return the full system prompt with RAG, screen, and extra context."""
@@ -105,5 +108,21 @@ class ConversationProcessor(FrameProcessor):
                     logger.debug(f"RAG context updated: {len(chunks)} chunks")
                 else:
                     self._rag_context = ""
+
+            # Add user message to conversation history
+            self._conversation_history.append({"role": "user", "content": frame.text})
+
+            # Build full messages for the LLM
+            messages = [
+                {
+                    "role": "user",
+                    "content": self.get_system_prompt(extra_context=self._extra_context),
+                },
+                *self._conversation_history,
+            ]
+
+            # Push as LLMMessagesFrame so the LLM actually processes it
+            await self.push_frame(LLMMessagesFrame(messages), direction)
+            return
 
         await self.push_frame(frame, direction)

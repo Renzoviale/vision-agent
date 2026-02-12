@@ -13,7 +13,7 @@ import asyncio
 import logging
 from dataclasses import dataclass
 
-from pipecat.frames.frames import Frame, LLMMessagesFrame, TranscriptionFrame, TextFrame
+from pipecat.frames.frames import Frame, LLMFullResponseEndFrame, LLMMessagesFrame, LLMTextFrame, TranscriptionFrame, TextFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
@@ -21,6 +21,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.services.anthropic import AnthropicLLMService
 from pipecat.services.cartesia import CartesiaTTSService
 from pipecat.services.deepgram import DeepgramSTTService
+from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.transports.services.daily import DailyParams, DailyTransport
 
 from src.config import load_config
@@ -111,6 +112,30 @@ class HandoffCheckProcessor(FrameProcessor):
         await self.push_frame(TextFrame(text=handoff_msg))
 
 
+class AssistantResponseCollector(FrameProcessor):
+    """Collects LLM response text and updates conversation history."""
+
+    def __init__(self, conversation: ConversationProcessor):
+        super().__init__()
+        self._conversation = conversation
+        self._current_response = ""
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection):
+        await super().process_frame(frame, direction)
+
+        if isinstance(frame, LLMTextFrame):
+            self._current_response += frame.text
+        elif isinstance(frame, LLMFullResponseEndFrame):
+            if self._current_response.strip():
+                self._conversation._conversation_history.append(
+                    {"role": "assistant", "content": self._current_response.strip()}
+                )
+                logger.debug(f"Assistant response recorded: {self._current_response[:80]}...")
+                self._current_response = ""
+
+        await self.push_frame(frame, direction)
+
+
 async def run_bot(
     room_url: str,
     token: str | None = None,
@@ -196,7 +221,7 @@ async def run_bot(
             audio_in_enabled=True,
             audio_out_enabled=True,
             vad_enabled=True,
-            vad_analyzer=None,  # Use default Silero VAD
+            vad_analyzer=SileroVADAnalyzer(),
         ),
     )
 
@@ -212,9 +237,11 @@ async def run_bot(
             f"Today we're setting up: {', '.join(software_list)}. "
         )
 
+    conversation._extra_context = greeting_context
+
     messages = [
         {
-            "role": "system",
+            "role": "user",
             "content": conversation.get_system_prompt(extra_context=greeting_context),
         },
     ]
@@ -233,6 +260,8 @@ async def run_bot(
     # The conversation processor dynamically builds the system prompt using
     # screen state from the orchestrator + RAG context from the knowledge base.
     #
+    response_collector = AssistantResponseCollector(conversation)
+
     pipeline = Pipeline(
         [
             transport.input(),      # Audio + video frames from participant
@@ -242,6 +271,7 @@ async def run_bot(
             handoff_check,          # Checks for handoff triggers on transcriptions
             conversation,           # Enriches context with RAG + screen state
             llm,                    # Generates response
+            response_collector,     # Records assistant responses in conversation history
             tts,                    # Converts response to speech
             transport.output(),     # Sends audio back to participant
         ]
@@ -249,7 +279,7 @@ async def run_bot(
 
     task = PipelineTask(
         pipeline,
-        PipelineParams(
+        params=PipelineParams(
             allow_interruptions=True,
             enable_metrics=True,
         ),
@@ -262,14 +292,14 @@ async def run_bot(
         participant_id = participant.get("id", "")
         logger.info(f"Participant joined: {participant_name} ({participant_id})")
 
-        # Subscribe to the participant's screen share
-        try:
-            await transport_ref.capture_participant_video(
-                participant_id, video_source="screenVideo"
-            )
-            logger.info(f"Subscribed to screen share for {participant_name}")
-        except Exception:
-            logger.debug("Screen share subscription not available yet", exc_info=True)
+        # TODO: Re-enable screen share once _video_queue bug is fixed
+        # try:
+        #     await transport_ref.capture_participant_video(
+        #         participant_id, video_source="screenVideo"
+        #     )
+        #     logger.info(f"Subscribed to screen share for {participant_name}")
+        # except Exception:
+        #     logger.debug("Screen share subscription not available yet", exc_info=True)
 
         # Trigger initial greeting from the LLM
         await task.queue_frames([LLMMessagesFrame(messages)])
